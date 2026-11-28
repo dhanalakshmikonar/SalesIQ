@@ -136,8 +136,9 @@ def train_and_evaluate_models(
         final_estimator.fit(full_X, full_y)
 
         artifact_path = Path(MODELS_DIR) / f"dataset_{dataset_id}_{freq_code}_{_slugify(model_name)}.joblib"
+        is_seasonal_naive = model_name == "Seasonal Naive"
         bundle = {
-            "estimator": final_estimator,
+            "estimator_type": "seasonal_naive" if is_seasonal_naive else "sklearn",
             "model_name": model_name,
             "dataset_id": dataset_id,
             "frequency": freq_code,
@@ -147,6 +148,17 @@ def train_and_evaluate_models(
             "residual_std": metrics["residual_std"],
             "metrics": metrics,
         }
+        if is_seasonal_naive:
+            # Store lag settings instead of a custom class instance for stable pickling across reruns.
+            bundle.update(
+                {
+                    "primary_lag_col": final_estimator.primary_lag_col,
+                    "fallback_lag_col": final_estimator.fallback_lag_col,
+                    "default_value": final_estimator.default_value_,
+                }
+            )
+        else:
+            bundle["estimator"] = final_estimator
         joblib.dump(bundle, artifact_path)
 
         results.append(

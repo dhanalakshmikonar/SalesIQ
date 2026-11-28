@@ -182,6 +182,7 @@ def plot_model_comparison(eval_df: pd.DataFrame, currency: str = "₹") -> go.Fi
             y=eval_df["mae"],
             name=f"MAE ({currency})",
             marker_color="#3B82F6",
+            hovertemplate=f"%{{x}}<br>MAE: {currency}%{{y:,.2f}}<extra></extra>",
         )
     )
     fig.add_trace(
@@ -190,6 +191,7 @@ def plot_model_comparison(eval_df: pd.DataFrame, currency: str = "₹") -> go.Fi
             y=eval_df["rmse"],
             name=f"RMSE ({currency})",
             marker_color="#1B365D",
+            hovertemplate=f"%{{x}}<br>RMSE: {currency}%{{y:,.2f}}<extra></extra>",
         )
     )
     fig = _apply_theme(fig, "Model Validation Error Comparison (Lower is Better)", height=360)
@@ -212,6 +214,7 @@ def plot_validation_actual_vs_pred(
             name="Actual Sales",
             line=dict(color="#1B365D", width=3),
             marker=dict(size=6),
+            hovertemplate=f"Date: %{{x|%d/%m/%Y}}<br>Actual: {currency}%{{y:,.2f}}<extra></extra>",
         )
     )
     colors = ["#0D9488", "#3B82F6", "#F59E0B", "#64748B"]
@@ -224,6 +227,7 @@ def plot_validation_actual_vs_pred(
                     mode="lines",
                     name=name,
                     line=dict(color=colors[idx % len(colors)], width=2, dash="dot" if idx > 0 else "solid"),
+                    hovertemplate=f"Date: %{{x|%d/%m/%Y}}<br>{name}: {currency}%{{y:,.2f}}<extra></extra>",
                 )
             )
     fig = _apply_theme(fig, "Chronological Validation: Actual vs Model Predictions", height=390)
@@ -334,6 +338,10 @@ def plot_revenue_distribution(df: pd.DataFrame, currency: str = "₹") -> go.Fig
         nbins=35,
         color_discrete_sequence=["#1B365D"],
         labels={"revenue": f"Order Line Revenue ({currency})"},
+        hover_data={"revenue": ":,.2f"},
+    )
+    fig.update_traces(
+        hovertemplate=f"Revenue: {currency}%{{x:,.2f}}<br>Orders: %{{y}}<extra></extra>"
     )
     fig = _apply_theme(fig, "Order Revenue Distribution", height=350)
     fig.update_layout(bargap=0.06, hovermode="x")

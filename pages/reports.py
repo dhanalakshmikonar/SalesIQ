@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 
 from database.db import (
@@ -175,6 +176,8 @@ def render(dataset_id: int | None, currency: str = "₹") -> None:
                 )
             elif column in {"Date", "Forecast_Date"}:
                 preview[column] = preview[column].map(format_indian_date)
+            elif column == "Generated_At":
+                preview[column] = pd.to_datetime(preview[column]).dt.strftime("%d/%m/%Y %H:%M")
         st.dataframe(preview, use_container_width=True, hide_index=True)
 
         with st.expander("Step-by-Step Guide: Importing into Power BI Desktop", expanded=True):

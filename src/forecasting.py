@@ -26,7 +26,12 @@ def generate_recursive_forecast(
 ) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Any]]:
     """Generate recursive future sales predictions without using future actuals."""
     bundle = joblib.load(model_path)
-    estimator = bundle["estimator"]
+    estimator_type = bundle.get("estimator_type", "sklearn")
+    estimator = bundle.get("estimator")
+    if estimator_type not in {"sklearn", "seasonal_naive"}:
+        raise ValueError(f"Unsupported saved estimator type: {estimator_type}")
+    if estimator_type == "sklearn" and estimator is None:
+        raise ValueError("The saved forecasting model does not contain an estimator.")
     frequency: str = bundle["frequency"]
     feature_cols = bundle["feature_cols"]
     lags = bundle["lags"]
@@ -52,7 +57,11 @@ def generate_recursive_forecast(
 
     # Check if underlying estimator is a RandomForest for ensemble tree spread
     rf_estimators = None
-    if hasattr(estimator, "named_steps") and "regressor" in estimator.named_steps:
+    if (
+        estimator is not None
+        and hasattr(estimator, "named_steps")
+        and "regressor" in estimator.named_steps
+    ):
         reg = estimator.named_steps["regressor"]
         if hasattr(reg, "estimators_"):
             rf_estimators = reg.estimators_
@@ -71,7 +80,20 @@ def generate_recursive_forecast(
             feature_cols=feature_cols,
         )
 
-        raw_pred = float(estimator.predict(X_step)[0])
+        if estimator_type == "seasonal_naive":
+            primary_lag_col = bundle["primary_lag_col"]
+            fallback_lag_col = bundle["fallback_lag_col"]
+            default_value = float(bundle["default_value"])
+            if primary_lag_col in X_step.columns:
+                lag_value = X_step[primary_lag_col].iloc[0]
+                raw_pred = float(lag_value) if pd.notna(lag_value) else default_value
+            elif fallback_lag_col in X_step.columns:
+                lag_value = X_step[fallback_lag_col].iloc[0]
+                raw_pred = float(lag_value) if pd.notna(lag_value) else default_value
+            else:
+                raw_pred = default_value
+        else:
+            raw_pred = float(estimator.predict(X_step)[0])
         pred_rev = max(0.0, raw_pred)
 
         # Horizon-widening empirical interval based on validation residual std
